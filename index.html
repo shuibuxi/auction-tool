@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>竞拍之王估价器</title>
+
+<style>
+body{
+  font-family:Arial;
+  background:#0f172a;
+  color:#e2e8f0;
+  padding:20px;
+}
+h2{color:#fbbf24}
+input{
+  padding:8px;
+  margin:5px;
+  border-radius:6px;
+  border:none;
+  width:80px;
+}
+button{
+  padding:10px 20px;
+  border:none;
+  border-radius:20px;
+  background:#fbbf24;
+  cursor:pointer;
+}
+.box{
+  margin-top:20px;
+  padding:10px;
+  background:#1e293b;
+  border-radius:10px;
+}
+.combo{
+  padding:8px;
+  border-bottom:1px solid #334155;
+}
+</style>
+</head>
+
+<body>
+
+<h2>竞拍之王估价器（完整版）</h2>
+
+<div class="box">
+总藏品：<input id="totalAll" type="number"><br>
+白+绿：<input id="wgTotal" type="number" value="0"><br>
+最多展示：<input id="maxShow" type="number" value="100"><br>
+<button onclick="calc()">开始计算</button>
+</div>
+
+<div class="box">
+最低价：<span id="low">--</span><br>
+平均价：<span id="avg">--</span><br>
+保底价：<span id="floor">--</span>
+</div>
+
+<div class="box" id="list">等待计算...</div>
+
+<script>
+
+const BLUE_PRICE=0.05;
+
+function estimate(c){
+  const item =
+    c.blueBLUE_PRICE +
+    c.purple0.891 +
+    c.gold4.661 +
+    c.red22.972;
+
+  const gmin =
+    c.gold1.13 +
+    c.purple0.28 +
+    c.red4.77;
+
+  const gmax =
+    c.gold1.13 +
+    c.purple0.28 +
+    c.red6.78;
+
+  return {
+    item,
+    gmin,
+    gmax,
+    avg:(item+gmin+gmax)/3
+  };
+}
+
+function calc(){
+
+  const total=+totalAll.value;
+  const wg=+wgTotal.value;
+  const maxShow=+maxShow.value;
+
+  const remain=total-wg;
+
+  let arr=[];
+
+  // 核心枚举（优化版）
+  for(let p=0;p<=remain;p++){
+    for(let g=0;g<=remain-p;g++){
+
+      let left=remain-p-g;
+
+      for(let b=0;b<=left;b++){
+
+        let r=left-b;
+
+        let c={
+          blue:b,
+          purple:p,
+          gold:g,
+          red:r
+        };
+
+        c.est=estimate(c);
+
+        arr.push(c);
+      }
+    }
+  }
+
+  if(!arr.length){
+    list.innerHTML="无结果";
+    return;
+  }
+
+  // 排序（最赚钱优先）
+  arr.sort((a,b)=>b.est.avg-a.est.avg);
+
+  // 推荐
+  let best=arr[0];
+  let mid=arr[Math.floor(arr.length/2)];
+  let safe=arr.reduce((a,b)=>a.est.gmin>b.est.gmin?a:b);
+
+  let html="";
+
+  html+=  <div style="color:#fbbf24">   ⭐最优：蓝${best.blue} 紫${best.purple} 橙${best.gold} 红${best.red}<br>   ⚖平衡：蓝${mid.blue} 紫${mid.purple} 橙${mid.gold} 红${mid.red}<br>   🛡稳健：蓝${safe.blue} 紫${safe.purple} 橙${safe.gold} 红${safe.red}   </div><br>  ;
+
+  let show=arr.slice(0,maxShow);
+
+  show.forEach(c=>{
+    html+=    <div class="combo">     蓝${c.blue} 紫${c.purple} 橙${c.gold} 红${c.red}     ｜${c.est.avg.toFixed(2)}w     </div>    ;
+  });
+
+  if(arr.length>maxShow){
+    html+=<div>……剩余${arr.length-maxShow}条</div>;
+  }
+
+  list.innerHTML=html;
+
+  let low=Math.min(...arr.map(x=>x.est.gmin));
+  let avgv=arr.reduce((s,x)=>s+x.est.avg,0)/arr.length;
+
+  lowSpan.innerText=low.toFixed(2)+"w";
+  avgSpan.innerText=avgv.toFixed(2)+"w";
+  floorSpan.innerText=(low*1.1).toFixed(2)+"w";
+}
+
+// 修复 id
+const lowSpan=document.getElementById("low");
+const avgSpan=document.getElementById("avg");
+const floorSpan=document.getElementById("floor");
+
+</script>
+
+</body>
+</html>
